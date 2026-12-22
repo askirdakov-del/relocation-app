@@ -389,6 +389,7 @@ async function load() {
   matcher = createMatcher(lib);
   // Срок прошёл: меняем призыв успеть на то, что делать теперь
   for (const c of lib.cards) if (c.after && daysLeft(c.deadline) < 0) Object.assign(c, c.after);
+  feed.items.sort((a, b) => b.added.localeCompare(a.added)); // свежие сверху, в каждом блоке и по тегу
   for (const n of feed.items) if (n.after && daysLeft(n.date) < 0) Object.assign(n, n.after);
   // Оставляем только ответы, которые есть в текущей версии вопросов
   const saved = store.get('answers', {});

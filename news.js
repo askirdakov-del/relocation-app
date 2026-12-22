@@ -32,18 +32,17 @@ function newsRow(n, hide) {
       n.date ? h('span', { class: 'small' }, whenText(n)) : null));
 }
 const newsRows = (items, hide) => h('ul', { class: 'rows' }, items.map((n) => newsRow(n, hide)));
-const byDate = (a, b) => a.date.localeCompare(b.date);
 function hotBlock(items) {
-  const next = items.find((n) => daysLeft(n.date) >= 0);
-  const days = next && daysLeft(next.date);
-  const about = !next ? 'Недавно вступило в силу' : days === 0 ? 'Изменения уже сегодня' : 'Ближайшие изменения через ' + plural(days, 'день', 'дня', 'дней');
+  const ahead = items.map((n) => daysLeft(n.date)).filter((d) => d >= 0);
+  const days = Math.min(...ahead);
+  const about = !ahead.length ? 'Недавно вступило в силу' : days === 0 ? 'Изменения уже сегодня' : 'Ближайшие изменения через ' + plural(days, 'день', 'дня', 'дней');
   return h('section', { class: 'box wide' },
     h('div', { class: 'head' }, h('span', { class: 'icon limits' }, icon('clock')), h('span', { class: 'grow' }, h('b', {}, tagTitle('hot')), h('span', { class: 'left' }, about))),
     h('ul', {}, items.map((n) => newsRow(n, 'hot'))));
 }
 function news(view) {
   const mine = feed.items.filter(isMine), rest = feed.items.filter((n) => !isMine(n));
-  const hot = mine.filter(isHot).sort(byDate), other = mine.filter((n) => !isHot(n));
+  const hot = mine.filter(isHot), other = mine.filter((n) => !isHot(n));
   return [
     h('div', { class: 'tight' }, h('h1', {}, 'Новости'), h('p', { class: 'muted' }, 'Подобрали по вашим ответам')),
     hot.length ? hotBlock(hot) : null,
