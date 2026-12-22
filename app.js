@@ -23,7 +23,7 @@ const TABS = [
   { id: 'library', title: 'Документы' },
   { id: 'scanner', title: 'Сканер', soon: 'Сфотографируете письмо или документ на грузинском, а приложение объяснит, что в нём и что делать.' },
   { id: 'dates', title: 'Сроки', soon: 'Здесь будут ваши сроки: когда подавать на ВНЖ, продлевать разрешение на работу и выезжать. С напоминаниями.' },
-  { id: 'news', title: 'Новости', soon: 'Здесь появятся изменения правил, которые касаются именно вас.' },
+  { id: 'news', title: 'Новости' },
   { id: 'profile', title: 'Профиль' },
 ];
 
@@ -91,12 +91,12 @@ function back() {
   stack.pop();
   render(current().scroll || 0);
 }
-function openTab(id) { query = ''; stack = [{ name: id === 'library' ? 'home' : id === 'profile' ? 'profile' : 'soon', tab: id }]; render(); }
+function openTab(id) { query = ''; stack = [{ name: { library: 'home', profile: 'profile', news: 'news' }[id] || 'soon', tab: id }]; render(); }
 const backButton = () => inTelegram ? null : h('button', { class: 'back', onclick: back }, icon('left', 20, 2.2), 'Назад');
 
 function render(scroll = 0) {
   const view = current();
-  const screens = { home, section, card, profile, soon, quiz, countries, choose, rules, steps, part, step, doc };
+  const screens = { home, section, card, profile, soon, quiz, countries, choose, rules, steps, part, step, doc, news, newsItem, newsByTag };
   app.className = view.name === 'quiz' ? 'quiz' : '';
   app.replaceChildren(...screens[view.name](view).filter(Boolean));
   renderTabs(view);
@@ -376,7 +376,7 @@ function main() {
 async function load() {
   app.replaceChildren(h('p', { class: 'muted', role: 'status' }, 'Загружаем документы…'));
   try {
-    [lib, plans] = await Promise.all(['library', 'plans'].map(async (name) => {
+    [lib, plans, feed] = await Promise.all(['library', 'plans', 'news'].map(async (name) => {
       const response = await fetch(`data/${name}.json`, { cache: 'no-cache' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       return JSON.parse(keepNumbers(await response.text()));
@@ -389,6 +389,7 @@ async function load() {
   matcher = createMatcher(lib);
   // Срок прошёл: меняем призыв успеть на то, что делать теперь
   for (const c of lib.cards) if (c.after && daysLeft(c.deadline) < 0) Object.assign(c, c.after);
+  for (const n of feed.items) if (n.after && daysLeft(n.date) < 0) Object.assign(n, n.after);
   // Оставляем только ответы, которые есть в текущей версии вопросов
   const saved = store.get('answers', {});
   answers = {};

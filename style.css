@@ -151,3 +151,32 @@ h2 { font-size: 17px; font-weight: 600; }
 .box > .quiet { width: 100%; margin-top: 4px; }
 .option:disabled { color: var(--muted); cursor: default; }
 .help summary { color: var(--accent); cursor: pointer; min-height: 24px; }
+
+/* Новости */
+.head .left { color: var(--orange); font-size: 14px; font-weight: 500; }
+.news { padding-bottom: 14px; }
+.wide .news { border-top: 1px solid var(--line); }
+.wide .news .row { border-top: 0; }
+.news .row { padding-bottom: 6px; min-height: 40px; line-height: 1.35; text-wrap: pretty; }
+.news-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.news .tag { position: relative; margin: 0; padding: 3px 10px; font-size: 13px; }
+.news .tag::after { content: ""; position: absolute; inset: -8px -3px -12px; } /* палец крупнее капсулы */
+h1.long { font-size: 24px; }
+.tags { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.compare { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 15px; line-height: 1.3; }
+.compare th, .compare td { padding: 10px 0 10px 10px; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.compare th:first-child, .compare td:first-child { padding-left: 0; width: 38%; }
+.compare thead th { color: var(--muted); font-size: 13px; font-weight: 500; padding-top: 0; }
+.compare tbody th { color: var(--muted); font-weight: 400; font-size: 14px; }
+.compare tbody tr { border-top: 1px solid var(--line); }
+.compare tbody td { font-weight: 500; }
+@media (max-width: 370px) {
+  /* Узкий телефон: подпись строки над двумя значениями */
+  .compare, .compare thead, .compare tbody { display: block; }
+  .compare tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compare thead td { display: none; }
+  .compare tbody th { grid-column: span 2; padding-bottom: 0; }
+  .compare td, .compare thead th, .compare tbody th { padding-left: 0; }
+  .compare th:first-child, .compare td:first-child { width: auto; }
+  .compare tbody td { padding-top: 4px; padding-right: 8px; }
+}
