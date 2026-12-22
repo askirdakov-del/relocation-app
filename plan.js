@@ -20,6 +20,8 @@ const answerOf = (route, id) => {
 // Строка или { text, when }: часть текстов зависит от ответов
 const fitted = (items) => (items || []).filter((x) => matcher.strict(x.when, answers) || !x.when);
 const textOf = (x) => x.text || x;
+// Строка или список вариантов { text, when }: берём первый подходящий
+const pick = (x) => (typeof x === 'string' ? x : textOf(fitted(x)[0]));
 const stepsWord = (n) => plural(n, 'шаг', 'шага', 'шагов');
 
 // Отметки: шаги и документы плана общие для всех вариантов
@@ -39,7 +41,7 @@ function sourcesBlock(sources) {
     return h('li', {}, extLink(s.url, 'source', s.title, h('span', { class: 'small', style: 'display: block' }, [ref.ref, s.official ? 'официальный' : 'неофициальный'].filter(Boolean).join(' · '))));
   })));
 }
-const checkedNote = () => h('p', { class: 'small' }, `Проверено ${formatDate(lib.checkedAt)}. ${lib.disclaimer}`);
+const checkedNote = () => h('p', { class: 'small' }, `Сведения актуальны на ${formatDate(lib.checkedAt)}. ${lib.disclaimer}`);
 
 // ---------- Выбор варианта ----------
 function choose() {
@@ -52,7 +54,7 @@ function choose() {
     backButton(),
     h('div', { class: 'tight' }, h('h1', {}, 'Ваши варианты'), h('p', { class: 'muted' }, 'Сравните и выберите один. Поменять можно в любой момент.')),
     ...routes.map((r) => routeBox(r, r === active)),
-    other.length ? h('div', { class: 'stack' }, h('h2', {}, 'Ещё могут подойти'), h('p', { class: 'small' }, 'Готового плана для них пока нет, но правила уже описаны.'), cardList(other)) : null,
+    other.length ? h('div', { class: 'stack' }, h('h2', {}, 'Ещё могут подойти'), h('p', { class: 'small' }, 'Персональные планы для них находятся в подготовке, правила уже доступны.'), cardList(other)) : null,
   ];
 }
 function routeBox(r, active) {
@@ -60,8 +62,8 @@ function routeBox(r, active) {
   return h('section', { class: 'box route' + (advised ? ' advised' : ''), 'data-route': r.id },
     advised ? h('span', { class: 'tag confirmed' }, 'Наиболее подходящий вариант') : null,
     h('h2', {}, r.title),
-    h('p', { class: 'muted' }, r.tagline),
-    advised ? h('p', { class: 'note' }, textOf(fitted([].concat(r.reason))[0])) : null,
+    h('p', { class: 'muted' }, pick(r.tagline)),
+    advised ? h('p', { class: 'note' }, pick(r.reason)) : null,
     h('dl', { class: 'mini' }, r.facts.map((f) => h('div', {}, h('dt', {}, f.label), h('dd', {}, f.value)))),
     h('p', {}, h('b', {}, 'Подходит, если '), r.fits + '.'),
     h('ul', { class: 'signs plus', 'aria-label': 'Плюсы' }, fitted(r.pros).map((t) => h('li', {}, textOf(t)))),
@@ -95,7 +97,7 @@ function planHome(route) {
 function stepRow(s, done) {
   return h('li', {}, h('button', { class: 'row', onclick: () => go({ name: 'step', id: s.id }) },
     h('span', { class: 'dot' + (done.has(s.id) ? ' on' : '') }, done.has(s.id) ? icon('check', 14, 3) : null),
-    h('span', { class: 'grow' }, s.title, h('span', { class: 'small' }, done.has(s.id) ? 'Готово' : s.summary)), icon('right', 16, 2.5)));
+    h('span', { class: 'grow' }, s.title, h('span', { class: 'small' }, done.has(s.id) ? 'Готово' : pick(s.summary))), icon('right', 16, 2.5)));
 }
 function steps() {
   const route = chosenRoute(), done = marks('steps');
@@ -113,7 +115,7 @@ function part(view) {
     a.items ? h('section', { class: 'box' }, h('ul', { class: 'list', style: 'margin-top: 0' }, fitted(a.items).map((t) => h('li', {}, textOf(t))))) : null,
     route.timeline && view.id !== 'work' ? block('Как не упустить время', h('dl', { class: 'timeline' }, fitted(route.timeline).map((t) => h('div', {}, h('dt', {}, t.time), h('dd', {}, t.text))))) : null,
     own.length ? h('div', { class: 'stack' }, h('h2', {}, 'Что сделать'), h('ul', { class: 'rows' }, own.map((x) => stepRow(x, done)))) : null,
-    later.length ? h('div', { class: 'stack' }, h('h2', {}, route.nextTitle), h('ul', { class: 'rows' }, later.map((r) => h('li', {}, h('button', { class: 'row', onclick: () => go({ name: 'choose' }) }, h('span', { class: 'grow' }, r.title, h('span', { class: 'small' }, r.tagline)), icon('right', 16, 2.5)))))) : null,
+    later.length ? h('div', { class: 'stack' }, h('h2', {}, route.nextTitle), h('ul', { class: 'rows' }, later.map((r) => h('li', {}, h('button', { class: 'row', onclick: () => go({ name: 'choose' }) }, h('span', { class: 'grow' }, r.title, h('span', { class: 'small' }, pick(r.tagline))), icon('right', 16, 2.5)))))) : null,
   ];
 }
 
@@ -123,13 +125,13 @@ function step(view) {
   return [
     backButton(),
     h('div', { class: 'tight' }, h('h1', {}, s.title), h('div', {}, statusTag(s.status))),
-    h('p', {}, s.summary),
+    h('p', {}, pick(s.summary)),
     factsBlock(s.facts),
     ...fitted(s.notes).map((n) => block(n.title, h('p', { class: 'gap' }, n.text))),
-    s.example && fitted([s.example]).length ? exampleBlock(s.example) : null,
+    ...fitted([].concat(s.example || [])).map(exampleBlock),
     block('Что делать', h('ol', { class: 'steps' }, fitted(s.how).map((t) => h('li', {}, h('span', {}, textOf(t)))))),
     fitted(s.docs).length ? stepDocs(fitted(s.docs).map((x) => x.id || x)) : null,
-    s.open ? block('Что пока неясно', h('ul', { class: 'list' }, fitted(s.open).map((t) => h('li', {}, textOf(t))))) : null,
+    s.open ? block('Требует уточнения', h('ul', { class: 'list' }, fitted(s.open).map((t) => h('li', {}, textOf(t))))) : null,
     sourcesBlock(s.sources),
     checkedNote(),
     h('button', { class: 'primary' + (isDone ? ' soft' : ''), onclick: () => { mark('steps', view.id, !isDone); if (isDone) render(window.scrollY); else back(); } }, isDone ? 'Вернуть в список дел' : 'Шаг готов'),
@@ -159,16 +161,20 @@ function doc(view) {
     h('div', { class: 'tight' }, h('h1', {}, d.title), h('div', {}, statusTag(d.status))),
     block('Что это', h('p', { class: 'gap' }, d.what)),
     block('Где взять', h('p', { class: 'gap' }, d.where), d.link ? extLink(d.link.url, 'primary button', d.link.title) : null),
-    d.how ? block('Подробнее', h('ul', { class: 'list' }, d.how.map((t) => h('li', {}, t)))) : null,
-    d.example ? exampleBlock(d.example) : null,
+    d.language ? block('На каком языке', h('ul', { class: 'list' }, d.language.map((t) => h('li', {}, t)))) : null,
+    d.fill ? block('Как заполнить', pairs(d.fill)) : null,
+    d.choices ? block(d.choices.title, pairs(d.choices.rows)) : null,
+    d.how ? block(d.howTitle || 'Подробнее', h('ul', { class: 'list' }, d.how.map((t) => h('li', {}, t)))) : null,
+    ...[].concat(d.example || []).map(exampleBlock),
     d.tips ? block('Обратите внимание', h('ul', { class: 'list' }, d.tips.map((t) => h('li', {}, t)))) : null,
     sourcesBlock(d.sources),
     checkedNote(),
   ];
 }
+const pairs = (rows) => h('dl', { class: 'timeline' }, rows.map((r) => h('div', {}, h('dt', {}, r.label), h('dd', {}, r.value))));
 function exampleBlock(e) {
   const copy = e.copy ? h('button', { class: 'quiet', onclick: async () => {
     try { await navigator.clipboard.writeText(e.lines.join('\n')); copy.textContent = 'Скопировано'; } catch { copy.textContent = 'Не получилось. Выделите текст вручную'; }
-  } }, 'Скопировать образец') : null;
+  } }, 'Скопировать шаблон') : null;
   return block(e.title, e.note ? h('p', { class: 'small' }, e.note) : null, h('div', { class: 'sample' }, e.lines.map((t) => h('p', {}, t))), copy);
 }

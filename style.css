@@ -87,7 +87,7 @@ h2 { font-size: 17px; font-weight: 600; }
 .docs li + li { border-top: 1px solid var(--line); }
 .doc input { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 2px solid var(--faint); border-radius: 8px; cursor: pointer; }
 .doc input:checked { border-color: var(--button); background: var(--button) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat; }
-.doc input:checked + span > .text { color: var(--muted); text-decoration: line-through; }
+.doc input:checked + span > .text, .doc input:checked + .open .text { color: var(--muted); text-decoration: line-through; }
 .source { display: block; padding: 12px 0; }
 .sources li + li { border-top: 1px solid var(--line); }
 
@@ -150,3 +150,4 @@ h2 { font-size: 17px; font-weight: 600; }
 .sample { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 15px; display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
 .box > .quiet { width: 100%; margin-top: 4px; }
 .option:disabled { color: var(--muted); cursor: default; }
+.help summary { color: var(--accent); cursor: pointer; min-height: 24px; }

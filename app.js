@@ -169,6 +169,7 @@ function quiz(view) {
       h('h1', {}, q.title), h('p', { class: 'muted' }, q.why)),
     options,
     many ? h('p', { class: 'small' }, 'Можно выбрать несколько вариантов.') : null,
+    q.help ? h('details', { class: 'box help' }, h('summary', {}, q.help.title), h('ul', { class: 'list' }, q.help.lines.map((t) => h('li', {}, t)))) : null,
     h('div', { class: 'bottom' }, next),
   ];
 }
@@ -209,10 +210,10 @@ function urgentCards(mine) {
 function homeBody(mine) {
   const route = chosenRoute();
   if (route) return [...urgentCards(mine), ...planHome(route)];
-  const pick = allRoutes().length
+  const lead = allRoutes().length
     ? h('button', { class: 'box answer', onclick: () => go({ name: 'choose' }) }, h('span', { class: 'icon plain' }, icon('check')), h('span', { class: 'grow' }, h('b', {}, 'Выберите вариант переезда'), h('span', { class: 'small' }, 'Сравним сроки, цены и документы и составим план')), icon('right', 16, 2.5))
-    : h('p', { class: 'note' }, 'Готового плана для ваших ответов пока нет: первым сделали удалённую работу на иностранную компанию. Ниже правила, которые вас касаются.');
-  return [...urgentCards(mine), pick, tiles(mine)];
+    : h('p', { class: 'note' }, pick(plans.empty));
+  return [...urgentCards(mine), lead, tiles(mine)];
 }
 function rules() {
   return [backButton(), h('div', { class: 'tight' }, h('h1', {}, 'Все правила'), h('p', { class: 'muted' }, audience())), tiles(matcher.cardsFor(answers))];
@@ -239,8 +240,17 @@ function searchResults() {
   const inTitle = (c) => words.every((w) => plain(c.title).includes(w));
   const found = [...mine, ...lib.cards.filter((c) => !mine.includes(c))].filter((c) => words.every((w) => text(c).includes(w)))
     .sort((a, b) => inTitle(b) - inTitle(a)); // сначала совпадения в названии
-  if (!found.length) return [h('p', { class: 'muted', role: 'status' }, 'Ничего не нашли. Попробуйте другое слово, например «виза» или «штраф».')];
-  return [h('p', { class: 'small', role: 'status' }, 'Найдено: ' + cardsWord(found.length)), cardList(found)];
+  // Расшифровки документов из планов
+  const docs = Object.entries(plans.docs).filter(([, d]) => words.every((w) => plain(d.title + ' ' + d.what).includes(w)))
+    .sort(([, a], [, b]) => words.every((w) => plain(b.title).includes(w)) - words.every((w) => plain(a.title).includes(w)));
+  if (!found.length && !docs.length) return [h('p', { class: 'muted', role: 'status' }, 'Ничего не найдено. Попробуйте другое слово, например «виза» или «штраф».')];
+  return [
+    h('p', { class: 'small', role: 'status' }, `Найдено: ${found.length + docs.length}`),
+    docs.length ? h('h2', {}, 'Документы') : null,
+    docs.length ? h('ul', { class: 'rows' }, docs.map(([id, d]) => h('li', {}, h('button', { class: 'row', onclick: () => go({ name: 'doc', id }) }, h('span', { class: 'grow' }, d.title, h('span', { class: 'small' }, d.where)), icon('right', 16, 2.5))))) : null,
+    found.length ? h('h2', {}, 'Правила') : null,
+    found.length ? cardList(found) : null,
+  ].filter(Boolean);
 }
 function section(view) {
   const s = lib.sections.find((item) => item.id === view.id);
@@ -277,7 +287,7 @@ function card(view) {
     c.list && c.list.length ? block('Подробнее', h('ul', { class: 'list' }, c.list.map((s) => h('li', {}, s)))) : null,
     prices.length ? block('Сколько стоит', h('ul', { class: 'prices' }, prices.map((p) => h('li', {}, h('b', {}, p.amount), h('span', {}, p.term))))) : null,
     docs.length ? docsBlock(c, docs) : null,
-    c.open ? block('Что пока неясно', h('ul', { class: 'list' }, c.open.map((s) => h('li', {}, s)))) : null,
+    c.open ? block('Требует уточнения', h('ul', { class: 'list' }, c.open.map((s) => h('li', {}, s)))) : null,
     sourcesBlock(c.sources),
     checkedNote(),
   ];
@@ -328,7 +338,7 @@ function profile() {
     h('div', { class: 'tight' }, h('h1', {}, 'Профиль'), h('p', { class: 'muted' }, 'По этим ответам мы подбираем варианты и правила. Нажмите, чтобы изменить.')),
     h('ul', { class: 'rows' }, matcher.applicable(answers).map((q) => h('li', {},
       h('button', { class: 'row', onclick: () => go({ name: 'quiz', id: q.id, edit: true }) }, h('span', { class: 'grow' }, h('span', { class: 'small', style: 'margin: 0' }, q.title), label(q)), icon('right', 16, 2.5))))),
-    h('p', { class: 'small' }, 'Ответы и отметки хранятся только на этом устройстве. Мы их не получаем.'),
+    h('p', { class: 'small' }, 'Ответы и отметки хранятся только на этом устройстве и никуда не передаются.'),
     wipe,
   ];
 }
@@ -377,6 +387,8 @@ async function load() {
     return;
   }
   matcher = createMatcher(lib);
+  // Срок прошёл: меняем призыв успеть на то, что делать теперь
+  for (const c of lib.cards) if (c.after && daysLeft(c.deadline) < 0) Object.assign(c, c.after);
   // Оставляем только ответы, которые есть в текущей версии вопросов
   const saved = store.get('answers', {});
   answers = {};
