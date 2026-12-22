@@ -41,6 +41,8 @@
     {"id": "limits", "title": "Ограничения", "about": "Безвизовый срок, особые правила", "size": "small"}
   ],
   "sources": {
+    "labour_code": {"title": "Трудовой кодекс Грузии", "url": "https://matsne.gov.ge/ka/document/view/1155567", "official": true},
+    "interpress_jan": {"title": "Interpressnews: выходные 5 и 6 января 2026", "url": "https://www.interpressnews.ge/en/article/144799-january-5-and-6-declared-holidays", "official": false},
     "ord251": {"title": "Постановление № 251 от 05.06.2026 о сборах налоговой", "url": "https://matsne.gov.ge/ka/document/view/6885426", "official": true},
     "ord416": {"title": "Постановление № 416 от 26.08.2026 о выдаче ВНЖ", "url": "https://matsne.gov.ge/ka/document/view/6986724", "official": true},
     "nomos": {"title": "Nomos Georgia: новые цены на решения налоговой", "url": "https://nomosgeorgia.com/georgia-sharply-raises-advance-tax-ruling-fees-starting-1-january-2027/", "official": false},
